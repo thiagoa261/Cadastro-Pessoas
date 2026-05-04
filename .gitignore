@@ -1,0 +1,56 @@
+## .NET / ASP.NET Core
+
+# Build outputs
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio cache/options
+.vs/
+*.VC.db
+*.VC.VC.opendb
+
+# NuGet
+*.nupkg
+*.snupkg
+project.lock.json
+packages/
+nuget.config.local
+
+# Publish output
+publish/
+**/publish/
+
+# Logs
+*.log
+logs/
+
+# ASP.NET Core secrets / config overrides
+appsettings.Development.json
+appsettings.Local.json
+**/secrets.json
+
+# Entity Framework migrations scaffold cache
+*.ef.cache
+
+# Test results
+TestResults/
+coverage/
+*.coveragexml
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Rider / JetBrains
+.idea/
+*.sln.iml
+
+# Rider local storage
+**/*.DotSettings.user

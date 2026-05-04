@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Sistema de controle e cadastro de pessoas com gerenciamento de endereços." />
+    
+    <title>@ViewData["Title"]</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    <script src="~/lib/knockout.min.js" asp-append-version="true"></script>
+</head>
+
+<body>
+    <header class="app-header">
+        <nav class="app-nav">
+            <a class="nav-brand" asp-controller="Pessoas" asp-action="Index">
+                <i class="fas fa-users-gear"></i>
+                <span>Cadastro de Pessoas</span>
+            </a>
+            <ul class="nav-links">
+                <li><a class="nav-link" asp-controller="Pessoas" asp-action="Index"><i class="fas fa-people-group"></i> Pessoas</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="app-main">
+        @RenderBody()
+    </main>
+
+    <footer class="app-footer">
+        <p>Desenvolvido por Thiago Aio</p>
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+
+</html>

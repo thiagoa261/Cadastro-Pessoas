@@ -1,0 +1,270 @@
+@{
+    ViewData["Title"] = "Pessoas";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Gestão de <span>Pessoas</span></h1>
+        <p class="page-subtitle">
+            Cadastre, edite e gerencie pessoas e seus endereços
+            <!-- ko text: ' · ' + totalPessoas() + ' cadastradas' --><!-- /ko -->
+        </p>
+    </div>
+    <button id="btn-nova-pessoa" class="btn btn-primary" data-bind="click: abrirModalNovo">
+        <i class="fas fa-plus"></i> Nova Pessoa
+    </button>
+</div>
+
+<div class="search-wrap">
+    <i class="fas fa-magnifying-glass"></i>
+    <input id="input-busca" class="search-input" type="text" placeholder="Buscar por nome ou e-mail…"
+           data-bind="textInput: filtro" />
+</div>
+
+<div class="loading-overlay" data-bind="visible: carregando" style="display:none">
+    <div class="spinner"></div>
+    <p>Carregando pessoas…</p>
+</div>
+
+<!-- ko if: !carregando() && pessoasFiltradas().length === 0 -->
+<div class="empty-state">
+    <i class="fas fa-users-slash"></i>
+    <!-- ko if: filtro() -->
+    <h3>Nenhum resultado para "<span data-bind="text: filtro"></span>"</h3>
+    <p>Tente um termo diferente ou <a href="#" data-bind="click: function(){ filtro(''); }"
+                                          style="color:var(--accent)">limpe a busca</a>.</p>
+        <!-- /ko -->
+        <!-- ko ifnot: filtro() -->
+        <h3>Nenhuma pessoa cadastrada</h3>
+        <p>Clique em <strong>Nova Pessoa</strong> para começar.</p>
+        <!-- /ko -->
+    </div>
+    <!-- /ko -->
+
+    <!-- ko if: !carregando() && pessoasFiltradas().length > 0 -->
+    <div class="cards-grid" data-bind="foreach: pessoasFiltradas">
+        <article class="person-card">
+            <div class="card-header-row">
+                <div class="avatar" data-bind="text: $root.iniciais(nome)"></div>
+                <div>
+                    <div class="card-name" data-bind="text: nome"></div>
+                    <span class="card-badge" data-bind="text: idade + ' anos'"></span>
+                </div>
+            </div>
+
+            <div class="card-info">
+                <div class="info-row">
+                    <i class="fas fa-envelope"></i>
+                    <span data-bind="text: email"></span>
+                </div>
+                <!-- ko if: telefone -->
+                <div class="info-row">
+                    <i class="fas fa-phone"></i>
+                    <span data-bind="text: telefone"></span>
+                </div>
+                <!-- /ko -->
+                <div class="info-row">
+                    <i class="fas fa-calendar"></i>
+                    <span data-bind="text: $root.formatarData(dataNascimento)"></span>
+                </div>
+            </div>
+
+            <!-- ko if: enderecos && enderecos.length > 0 -->
+            <div>
+                <button class="addresses-toggle" data-bind="click: function(){ $root.toggleEnderecos(id); }">
+                    <i class="fas fa-location-dot" style="color:var(--accent)"></i>
+                    <!-- ko text: enderecos.length + ' endereço' + (enderecos.length > 1 ? 's' : '') --><!-- /ko -->
+                    <i class="fas"
+                       data-bind="css: { 'fa-chevron-down': !$root.endsMostrados(id), 'fa-chevron-up': $root.endsMostrados(id) }"></i>
+                </button>
+                <!-- ko if: $root.endsMostrados(id) -->
+                <div class="addresses-list" data-bind="foreach: enderecos">
+                    <div class="address-item">
+                        <div class="address-label">Endereço <!-- ko text: $index() + 1 --><!-- /ko --></div>
+                        <!-- ko text: logradouro + ', ' + numero + (complemento ? ' — ' + complemento : '') --><!-- /ko --><br>
+                        <!-- ko text: bairro + ', ' + cidade + '/' + uf + ' · CEP ' + cep --><!-- /ko -->
+                    </div>
+                </div>
+                <!-- /ko -->
+            </div>
+            <!-- /ko -->
+
+            <!-- ko ifnot: enderecos && enderecos.length > 0 -->
+            <div class="info-row">
+                <i class="fas fa-location-dot" style="opacity:.3"></i>
+                <span style="color:var(--text-muted);font-size:.82rem">Sem endereços cadastrados</span>
+            </div>
+            <!-- /ko -->
+
+            <div class="card-actions">
+                <button class="btn btn-secondary btn-sm" data-bind="click: $root.abrirModalEditar.bind($root, $data)">
+                    <i class="fas fa-pen-to-square"></i> Editar
+                </button>
+                <button class="btn btn-danger btn-sm" data-bind="click: $root.excluir.bind($root, $data)">
+                    <i class="fas fa-trash"></i> Excluir
+                </button>
+            </div>
+        </article>
+    </div>
+    <!-- /ko -->
+
+    <div class="modal-overlay"
+         data-bind="visible: modalAberto, click: function(d, e){ if(e.target === e.currentTarget) fecharModal(); }"
+         style="display:none">
+        <div class="modal" role="dialog" aria-modal="true">
+
+            <div class="modal-header">
+                <h2 class="modal-title" data-bind="text: modoEdicao() ? '✏️ Editar Pessoa' : '➕ Nova Pessoa'"></h2>
+                <button class="modal-close" data-bind="click: fecharModal" aria-label="Fechar">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <!-- ko if: erroModal -->
+                <div class="confirm-box" data-bind="text: erroModal"></div>
+                <!-- /ko -->
+
+                <div class="section-label">
+                    <i class="fas fa-user"></i> Dados Pessoais
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group span-2">
+                        <label class="form-label" for="f-nome">Nome <span class="required">*</span></label>
+                        <input id="f-nome" class="form-control" type="text" placeholder="Nome completo"
+                               data-bind="textInput: form.nome" />
+                    </div>
+
+                    <div class="form-group span-2">
+                        <label class="form-label" for="f-email">E-mail <span class="required">*</span></label>
+                        <input id="f-email" class="form-control" type="email" placeholder="email@exemplo.com"
+                               data-bind="textInput: form.email" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="f-nasc">Data de Nascimento <span class="required">*</span></label>
+                        <input id="f-nasc" class="form-control" type="date" data-bind="textInput: form.dataNascimento" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="f-tel">Telefone</label>
+                        <input id="f-tel" class="form-control" type="tel" placeholder="(11) 99999-9999"
+                               data-bind="textInput: form.telefone" />
+                    </div>
+                </div>
+
+                <div class="addresses-section">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+                        <div class="section-label" style="margin-bottom:0">
+                            <i class="fas fa-location-dot"></i> Endereços
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" data-bind="click: adicionarEndereco">
+                            <i class="fas fa-plus"></i> Adicionar
+                        </button>
+                    </div>
+
+                    <!-- ko if: form.enderecos().length === 0 -->
+                    <p style="color:var(--text-muted);font-size:.85rem;text-align:center;padding:.8rem">
+                        Nenhum endereço adicionado. Clique em <strong>Adicionar</strong>.
+                    </p>
+                    <!-- /ko -->
+
+                    <!-- ko foreach: form.enderecos -->
+                    <div class="address-card">
+                        <div class="address-card-header">
+                            <span class="address-card-title">Endereço <!-- ko text: $index() + 1 --><!-- /ko --></span>
+                            <button type="button" class="btn btn-danger btn-icon btn-sm"
+                                    data-bind="click: $root.removerEndereco.bind($root, $data)">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">CEP <span class="required">*</span></label>
+                                <div style="display:flex;gap:.4rem">
+                                    <input class="form-control" type="text" placeholder="00000-000" maxlength="9"
+                                           data-bind="textInput: cep" style="flex:1" />
+                                    <button type="button" class="btn btn-secondary btn-sm" title="Buscar CEP (ViaCEP)"
+                                            data-bind="click: $root.buscarCep.bind($root, $data)">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">UF <span class="required">*</span></label>
+                                <input class="form-control" type="text" placeholder="SP" maxlength="2"
+                                       data-bind="textInput: uf" />
+                            </div>
+
+                            <div class="form-group span-2">
+                                <label class="form-label">Logradouro <span class="required">*</span></label>
+                                <input class="form-control" type="text" placeholder="Rua, Avenida…"
+                                       data-bind="textInput: logradouro" />
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Número <span class="required">*</span></label>
+                                <input class="form-control" type="text" placeholder="123" data-bind="textInput: numero" />
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Complemento</label>
+                                <input class="form-control" type="text" placeholder="Apto, Bloco…"
+                                       data-bind="textInput: complemento" />
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Bairro <span class="required">*</span></label>
+                                <input class="form-control" type="text" placeholder="Bairro"
+                                       data-bind="textInput: bairro" />
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Cidade <span class="required">*</span></label>
+                                <input class="form-control" type="text" placeholder="Cidade"
+                                       data-bind="textInput: cidade" />
+                            </div>
+                        </div>
+                    </div>
+                    <!-- /ko -->
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bind="click: fecharModal, disable: salvando">
+                    Cancelar
+                </button>
+                <button id="btn-salvar" class="btn btn-primary" data-bind="click: salvar, disable: salvando">
+                    <!-- ko if: salvando -->
+                    <span class="spinner" style="width:16px;height:16px;border-width:2px"></span> Salvando…
+                    <!-- /ko -->
+                    <!-- ko ifnot: salvando -->
+                    <i class="fas fa-floppy-disk"></i>
+                    <!-- ko text: modoEdicao() ? 'Atualizar' : 'Cadastrar' --><!-- /ko -->
+                    <!-- /ko -->
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container">
+        <!-- ko if: toast() -->
+        <div class="toast" data-bind="css: 'toast-' + toast().tipo">
+            <!-- ko if: toast().tipo === 'success' -->
+            <i class="fas fa-circle-check"></i>
+            <!-- /ko -->
+            <!-- ko if: toast().tipo === 'error' -->
+            <i class="fas fa-circle-exclamation"></i>
+            <!-- /ko -->
+            <span data-bind="text: toast().msg"></span>
+        </div>
+        <!-- /ko -->
+    </div>
+
+    @section Scripts {
+        <script src="~/js/pessoas.js" asp-append-version="true"></script>
+    }
